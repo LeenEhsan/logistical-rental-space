@@ -4,7 +4,7 @@
 
 A web marketplace that connects truck owners who have unused space with customers who need to ship goods.
 
-Built as a team project.
+Built as a team project. I built the frontend.
 
 ![LRS truck owner dashboard](docs/dashboard.png)
 
