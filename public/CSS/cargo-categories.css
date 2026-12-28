@@ -1,0 +1,26 @@
+.lrs-cargo-panel{margin:20px 0;padding:20px;border:1px solid #d8e1e8;border-radius:12px;background:#fafcfd}.lrs-cargo-panel h4{margin:0 0 8px}.lrs-help{color:#667085;font-size:13px;margin:0 0 14px}.lrs-cargo-panel .field-group{margin:12px 0}.lrs-cargo-panel input,.lrs-cargo-panel select,.lrs-cargo-panel textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:7px;background:#fff}.lrs-cargo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.lrs-warning,.lrs-cargo-error{padding:10px;border-radius:7px;background:#fff3dc;color:#7c4700;font-size:13px}.lrs-cargo-error{background:#fee2e2;color:#991b1b}[hidden]{display:none!important}@media(max-width:600px){.lrs-cargo-grid{grid-template-columns:1fr}}
+
+.lrs-cargo-item{border:1px solid #cbdfe0;border-radius:16px;padding:18px;margin:16px 0;background:#fff}.lrs-item-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.lrs-add-cargo{padding:12px 20px;border:1px solid #0e9c90;background:#e0f6f2;border-radius:12px;cursor:pointer;font-weight:700}.lrs-remove-cargo{border:0;background:#fff1ef;color:#a42d2d;padding:8px 12px;border-radius:8px;cursor:pointer}.lrs-cargo-item [hidden]{display:none!important}
+
+/* Phase 2: compact, accessible multi-select truck goods list */
+.lrs-truck-panel{border:1px solid #d9e5eb;border-radius:18px;padding:22px;margin:18px 0;background:rgba(255,255,255,.78)}
+.lrs-truck-panel h4{font-size:1.16rem;color:#102b40;margin:0 0 8px}
+.lrs-truck-checks,.lrs-accepted-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.lrs-truck-checks label,.lrs-accepted-head,.lrs-subtype-grid label{display:flex;align-items:center;gap:10px;cursor:pointer}
+.lrs-truck-checks label,.lrs-accepted-item{border:1px solid #dae7eb;background:#fff;border-radius:12px;padding:13px}
+.lrs-accepted-item:has(.lrs-accepted-check:checked){border-color:#47cbbd;background:#f0fbf9}
+.lrs-accepted-head{font-weight:700;color:#153d54}
+.lrs-truck-panel input[type=checkbox]{accent-color:#1dbba9;width:18px;height:18px;flex-shrink:0}
+.lrs-accepted-details{padding:10px 0 0 27px}.lrs-accepted-details[hidden]{display:none}
+.lrs-subtype-grid{display:grid;gap:9px;margin:10px 0}.lrs-subtype-grid label{font-size:.91rem;font-weight:500}
+.lrs-regulated-note{font-size:.85rem;color:#8c5100;background:#fff2d8;padding:9px;border-radius:8px}
+.lrs-current-cargo{background:#f8fbfc;border:1px solid #d8e5e9;border-radius:14px;padding:16px;margin:12px 0}
+.lrs-current-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.lrs-remove-cargo{background:transparent;border:1px solid #e6b6b6;border-radius:9px;padding:6px 12px;color:#a33;cursor:pointer}
+.lrs-add-cargo-btn{border:1px dashed #25bba9;color:#0d685e;border-radius:12px;padding:12px 18px;background:#f0fbf9;cursor:pointer;font-weight:700}
+@media(max-width:760px){.lrs-truck-checks,.lrs-accepted-list{grid-template-columns:1fr}.lrs-truck-panel{padding:15px}}
+
+/* Cargo form cleanup */
+.lrs-totals-summary{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 18px;margin-top:16px;border:1px solid #b9e7e1;border-radius:14px;background:#effaf8;color:#123c51}
+.lrs-other-accepted,.lrs-loaded-other{width:100%;box-sizing:border-box}
+.lrs-accepted-item[data-category="other"] .lrs-accepted-details{padding-top:12px}
