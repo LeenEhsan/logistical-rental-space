@@ -1,5 +1,4 @@
 require("dotenv").config();
-const crypto = require("crypto");
 const express = require("express");
 const mysql = require("mysql");
 const bodyParser = require("body-parser");
@@ -7,6 +6,12 @@ const cors = require("cors");
 const path = require("path");
 const http = require("http");
 const { Server } = require("socket.io");
+const { hashPassword, verifyPassword } = require("./lib/passwords");
+const {
+  validateSignup,
+  lrsCargoError,
+  lrsValidateTruckPayload,
+} = require("./lib/validation");
 
 const PROJECT_ROOT = path.join(__dirname, "public");
 const app = express();
@@ -55,54 +60,10 @@ function getDBConnection() {
 
 const db = getDBConnection();
 
-/* =========================================================
-   PASSWORD HASHING (scrypt, random salt per user)
-   ========================================================= */
-function hashPassword(password, done) {
-  const salt = crypto.randomBytes(16).toString("hex");
-  crypto.scrypt(password, salt, 64, (err, key) =>
-    done(err, err ? null : `${salt}:${key.toString("hex")}`),
-  );
-}
-
-function verifyPassword(password, stored, done) {
-  const [salt, hash] = String(stored).split(":");
-  if (!salt || !hash) return done(null, false);
-  crypto.scrypt(password, salt, 64, (err, key) => {
-    if (err) return done(err);
-    const expected = Buffer.from(hash, "hex");
-    done(null, expected.length === key.length && crypto.timingSafeEqual(expected, key));
-  });
-}
-
 // The Maps key is sent to the browser by design. Restrict it by domain.
 app.get("/api/config", (req, res) => {
   res.json({ googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || "" });
 });
-
-function validateSignup(fullname, username, password, mobile, user_type) {
-  if (!fullname || fullname.trim().length < 3) {
-    return "Full name must be at least 3 characters.";
-  }
-  const usernamePattern = /^[A-Za-z][A-Za-z0-9_]{2,19}$/;
-  if (!usernamePattern.test(username)) {
-    return "Username must start with a letter and be 3–20 characters.";
-  }
-  const passwordPattern =
-    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!\"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]).{8,}$/;
-  if (!passwordPattern.test(password)) {
-    return "Password must include uppercase, lowercase, number, special symbol, and be at least 8 characters.";
-  }
-  const mobilePattern = /^(05\d{8}|9665\d{8})$/;
-  if (!mobilePattern.test(mobile)) {
-    return "Enter a valid Saudi mobile number (05xxxxxxxx or 9665xxxxxxxx).";
-  }
-  const allowedTypes = ["Truck owner", "Customer"];
-  if (!allowedTypes.includes(user_type)) {
-    return "User type must be either 'Truck owner' or 'Customer'.";
-  }
-  return null;
-}
 
 /* =========================================================
    NOTIFICATION HELPER
@@ -270,36 +231,11 @@ app.post("/login", (req, res) => {
 
 
 // Store detailed cargo profile separately to preserve legacy truck_ads/truck_req data.
-const LRS_CARGO_KEYS = new Set(['general','electronics','food','medical','agriculture','construction','equipment','liquids','chemicals','dangerous','vehicles','special','other']);
-function lrsCargoError(c) {
- if (!c || !LRS_CARGO_KEYS.has(c.category) || typeof c.subcategory!=='string' || !c.subcategory.trim() || c.subcategory.length>120) return 'Invalid cargo category or subcategory.';
- if (c.category==='other' && (typeof c.other_name!=='string'||!c.other_name.trim()||c.other_name.length>120)) return 'Specify the other goods type.';
- if (c.description && String(c.description).length>300) return 'Cargo description too long.';
- if (c.handling && String(c.handling).length>500) return 'Handling instructions too long.';
- if (c.un_number && !/^UN\d{4}$/i.test(c.un_number)) return 'UN number must use UN followed by four digits.';
- if (c.temperature_min!=='' && c.temperature_min!=null && !Number.isFinite(Number(c.temperature_min))) return 'Invalid minimum temperature.';
- if (c.temperature_max!=='' && c.temperature_max!=null && !Number.isFinite(Number(c.temperature_max))) return 'Invalid maximum temperature.';
- if (c.temperature_min!=='' && c.temperature_max!=='' && c.temperature_min!=null && c.temperature_max!=null && Number(c.temperature_min)>Number(c.temperature_max)) return 'Invalid temperature range.';
- if (!['unknown','yes','no',''].includes(c.hazard_status||'')) return 'Invalid hazard status.';
- return null;
-}
 function lrsSaveCargoProfile(sourceType,sourceId,c,done){
  if(!c) return done(null);
  const q=`INSERT INTO lrs_cargo_profiles (source_type,source_id,category,subcategory,description,temperature_min,temperature_max,hazard_status,un_number,handling) VALUES (?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE category=VALUES(category),subcategory=VALUES(subcategory),description=VALUES(description),temperature_min=VALUES(temperature_min),temperature_max=VALUES(temperature_max),hazard_status=VALUES(hazard_status),un_number=VALUES(un_number),handling=VALUES(handling),verification_status='pending'`;
  const numeric=v=>v===''||v==null?null:Number(v);
  db.query(q,[sourceType,sourceId,c.category,c.subcategory,c.description||null,numeric(c.temperature_min),numeric(c.temperature_max),c.hazard_status||'unknown',c.un_number||null,c.handling||null],done);
-}
-// Phase 2: truck capabilities and multi-category payload validation.
-function lrsValidateTruckPayload(d) {
- if (!d || !Array.isArray(d.accepted_categories) || !d.accepted_categories.length || !Array.isArray(d.current_cargo) || !d.capabilities) return 'Missing truck capabilities or accepted goods.';
- if (d.accepted_categories.length>13 || d.current_cargo.length>30) return 'Too many cargo entries.';
- for (const c of d.accepted_categories) if(!LRS_CARGO_KEYS.has(c.category)||!Array.isArray(c.subcategories)||!c.subcategories.length||c.subcategories.some(x=>typeof x!=='string'||x.length>120)) return 'Invalid accepted goods selection.';
- const cap=d.capabilities;
- if(!Number.isInteger(cap.compartments)||cap.compartments<1||cap.compartments>20)return 'Invalid compartments.';
- if(typeof cap.equipment_notes!=='string'||cap.equipment_notes.length>300)return 'Invalid equipment notes.';
- if(cap.refrigeration && (cap.temperature_min===''||cap.temperature_max===''||!Number.isFinite(Number(cap.temperature_min))||!Number.isFinite(Number(cap.temperature_max))||Number(cap.temperature_min)>Number(cap.temperature_max)))return 'Invalid refrigeration range.';
- for(const c of d.current_cargo)if(!LRS_CARGO_KEYS.has(c.category)||typeof c.subcategory!=='string'||!c.subcategory.trim()||c.subcategory.length>120||!Number.isFinite(c.weight)||c.weight<=0||!Number.isFinite(c.volume)||c.volume<=0||typeof c.notes!=='string'||c.notes.length>300)return 'Invalid current cargo.';
- return null;
 }
 function lrsSaveTruckDetails(adId,d,callback){
  const cap=d.capabilities;
