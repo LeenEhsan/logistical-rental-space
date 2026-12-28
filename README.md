@@ -1,5 +1,7 @@
 # LRS: Logistical Rental Space
 
+[![Tests](https://github.com/LeenEhsan/logistical-rental-space/actions/workflows/tests.yml/badge.svg)](https://github.com/LeenEhsan/logistical-rental-space/actions/workflows/tests.yml)
+
 A web marketplace that connects truck owners who have unused space with customers who need to ship goods.
 
 Built as a team project.
@@ -42,10 +44,21 @@ npm start
 
 Set your database details in `.env` first, then open http://localhost:3001. The tracking map also needs `GOOGLE_MAPS_API_KEY`. The rest of the app works without it.
 
+## Tests
+
+```bash
+npm run test:unit   # password and validation checks, no database needed
+npm test            # also runs the API against the database in .env
+```
+
+Use a test database for `npm test`, because it adds sample users and a truck ad. Both sets run on GitHub for every push.
+
 ## Project structure
 
 ```text
 server.js      API routes, chat events and notifications
+lib/           Password hashing and input validation
+test/          Unit and API tests
 db/schema.sql  Full database schema
 public/        Pages, styles and scripts
 docs/          Screenshots
@@ -56,4 +69,6 @@ docs/          Screenshots
 - The API does not yet verify a login session on each request, so this is a demo and not ready for public deployment.
 - Cargo matching is preliminary, and every match needs manual review. It does not confirm safety or regulatory compliance.
 
-**Next steps:** session-based authorization, database transactions for multi-step inserts, and automated tests.
+**Next steps:** session-based authorization, and database transactions for multi-step inserts.
+
+See [CHANGELOG.md](CHANGELOG.md) for recent changes.
